@@ -74,7 +74,9 @@ jobs:
         run: npm publish --access public --provenance
 
       - name: 打包 Release 附件
-        run: npm pack --pack-destination dist
+        run: |
+          mkdir -p dist
+          npm pack --pack-destination dist
 
       - name: 创建 GitHub Release
         env:
