@@ -1,6 +1,6 @@
 # dsh-pet-remielle · Remielle Desktop Pet
 
-[![npm version](https://img.shields.io/npm/v/dsh-pet-remielle)](https://www.npmjs.com/package/dsh-pet-remielle)
+[![npm version](https://img.shields.io/npm/v/@remielle-dan/dsh-pet-remielle)](https://www.npmjs.com/package/@remielle-dan/dsh-pet-remielle)
 [![awesome dsh plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -13,6 +13,8 @@ A multi-pet web desktop pet **driven by real DSH session events** — it tracks 
 - Shared settings in Settings and the plugin detail page (appearance / pets / behavior / desktop float / about)
 
 > Compatible with DeepSeek Harness (and its forks) web profile; desktop mode is off by default and can be enabled anytime. Desktop mode requires DSH `>= 0.1.2-alpha.1` to provide an authenticated root URL with a launch token.
+
+> This repository is a personal fork ([little3tar/dsh-pet-remielle](https://github.com/little3tar/dsh-pet-remielle)): the npm package is `@remielle-dan/dsh-pet-remielle`, while the plugin row id and config key stay `dsh-pet-remielle` (upgrades and reinstalls keep your settings). Upstream: [Gin-7/dsh-pet-remielle](https://github.com/Gin-7/dsh-pet-remielle).
 
 ---
 
@@ -79,19 +81,19 @@ For **DSH / DeepSeek Harness** (including Fairy and other DSH-based forks) web p
 
 ```powershell
 # Option 1: npm registry (recommended, one-click incremental update)
-dsh plugin --profile web add dsh-pet-remielle
+dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
 
 # Option 2: GitHub repository (build install, no version check)
-dsh plugin --profile web add github:Gin-7/dsh-pet-remielle
+dsh plugin --profile web add github:little3tar/dsh-pet-remielle
 
 # Option 3: Local directory (dev/debug, link install)
 dsh plugin --profile web add D:\path\to\dsh-pet-remielle
 
 # Option 4: GitHub Release tgz
-dsh plugin --profile web add "C:\Users\you\Downloads\dsh-pet-remielle-<version>.tgz"
+dsh plugin --profile web add "C:\Users\you\Downloads\little3tar-dsh-pet-remielle-<version>.tgz"
 ```
 
-Plugin row id: `dsh-pet-remielle`. Uninstalling removes everything cleanly.
+Plugin row id: `dsh-pet-remielle` (npm package: `@remielle-dan/dsh-pet-remielle`). Uninstalling removes everything cleanly.
 
 ---
 
@@ -102,7 +104,7 @@ Built-in update check in Plugins → Remielle Desktop Pet → About + bottom-rig
 | Install type | Version | Update method |
 |---|---|---|
 | Local link | ≥ 0.3.0 | One-click `git pull` (incremental) |
-| npm registry | ≥ 0.3.0 | One-click `pnpm update dsh-pet-remielle` (incremental) |
+| npm registry | ≥ 0.3.0 | One-click `pnpm update --latest @remielle-dan/dsh-pet-remielle` (incremental) |
 | Any type | < 0.3.0 | **No auto-update**: package/row-id changed since 0.3.0 — must fully uninstall then reinstall |
 
 > **Why?** Before 0.3.0 there were package/row-id renames (before 0.2.0 it was `@dsh-external/dsh-client-ui-pet-remielle`, from 0.2.0–0.3.0 it was `dsh-pet-remielle`). `git pull`/`pnpm update` can't cross that boundary, so versions below 0.3.0 must be uninstalled first (otherwise you get `loaded without registering … via __ModuleLoader__.load` errors):
@@ -113,8 +115,8 @@ dsh plugin --profile web remove @dsh-external/dsh-client-ui-pet-remielle   # <= 
 dsh plugin --profile web remove dsh-pet-remielle                            # > 0.2.0
 
 # Reinstall latest:
-dsh plugin --profile web add dsh-pet-remielle
-# or: dsh plugin --profile web add github:Gin-7/dsh-pet-remielle
+dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
+# or: dsh plugin --profile web add github:little3tar/dsh-pet-remielle
 ```
 
 > The same uninstall/reinstall guidance is shown in Plugins → Remielle Desktop Pet → About when the installed version is below 0.3.0.

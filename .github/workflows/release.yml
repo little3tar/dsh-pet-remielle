@@ -1,0 +1,82 @@
+name: 发布
+
+# 个人 fork 的发布线：只在 release 分支打 v* tag 时触发。
+# 首次发布必须由维护者在本机 `npm publish --access public` 手动完成——npm 要求包
+# 已存在后才能配置 Trusted Publisher（OIDC）。配置完成后本工作流不需要 NPM_TOKEN。
+#
+# 发版步骤：
+#   1. 在 release 分支把 package.json version 与 CHANGELOG 更新到同一版本；
+#   2. git tag v<version> && git push origin v<version>；
+#   3. 工作流测试、构建、校验 tag 与版本一致后发布，并创建 GitHub Release。
+
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: 安装依赖
+        run: npm install --omit=peer --no-package-lock --no-audit --no-fund
+
+      - name: 校验 tag 与 package.json 版本一致
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          version="$(node -p "require('./package.json').version")"
+          if [ "$tag" != "$version" ]; then
+            echo "::error::tag ${GITHUB_REF_NAME} 与 package.json version ${version} 不一致"
+            exit 1
+          fi
+
+      - name: 语法检查
+        run: npm run check
+
+      - name: 完整测试
+        run: npm test
+
+      - name: 构建产物与源码同步
+        run: |
+          node scripts/build-client.mjs
+          git diff --exit-code lib/client.js
+
+      # 首次 0.4.8 由维护者在本机手动发布（Trusted Publisher 要求包已存在）；
+      # 之后打 tag 时若该版本已在 registry 上就跳过发布，只补 GitHub Release。
+      - name: 检查该版本是否已发布
+        id: published
+        run: |
+          name="$(node -p "require('./package.json').name")"
+          version="$(node -p "require('./package.json').version")"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 发布到 npm（OIDC provenance）
+        if: steps.published.outputs.exists != 'true'
+        run: npm publish --access public --provenance
+
+      - name: 打包 Release 附件
+        run: npm pack --pack-destination dist
+
+      - name: 创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.tgz --title "$GITHUB_REF_NAME" --generate-notes

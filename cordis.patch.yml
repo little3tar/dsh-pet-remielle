@@ -2,7 +2,7 @@
 # Install with `dsh plugin --profile <name> add <path-or-git-url>`.
 - insert:
     - id: dsh-pet-remielle
-      name: dsh-pet-remielle
+      name: '@remielle-dan/dsh-pet-remielle'
       config:
         enabled: true
         scale: 1

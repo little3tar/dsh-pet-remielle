@@ -36,8 +36,8 @@ import { localHostOk } from './local-access.js'
 // Keep the previous named export for internal consumers while sharing the implementation.
 export { localHostOk }
 
-export const REPO = 'Gin-7/dsh-pet-remielle'
-export const PKG = 'dsh-pet-remielle'
+export const REPO = 'little3tar/dsh-pet-remielle'
+export const PKG = '@remielle-dan/dsh-pet-remielle'
 export const GITHUB = `https://github.com/${REPO}`
 export const RELEASES_API = `https://api.github.com/repos/${REPO}/releases/latest`
 export const TAGS_API = `https://api.github.com/repos/${REPO}/tags`

@@ -410,7 +410,7 @@ test('update card keeps a permanent manual-update button and never markdown-izes
   assert.ok(!cardRegion.includes('去 GitHub 查看'), '弹窗内「去 GitHub 查看」必须与手动更新按钮合并（避免同跳发布页的两个按钮并存）')
   // 常驻 = 按钮创建在状态分支之外（由 needsCleanReinstall 守卫，不锁进某个 phase）
   assert.ok(/if \(!latestInfo\.needsCleanReinstall\) \{[\s\S]*?var manualBtn/.test(src), '手动更新按钮必须渲染在状态分支之外（常驻）')
-  assert.ok(cardRegion.includes("window.open('https://github.com/Gin-7/dsh-pet-remielle', '_blank')"), '手动更新按钮必须跳仓库首页')
+  assert.ok(cardRegion.includes("window.open('https://github.com/little3tar/dsh-pet-remielle', '_blank')"), '手动更新按钮必须跳仓库首页')
   assert.ok(!cardRegion.includes('/releases'), '更新弹窗内不得再跳 releases 发布页')
   // 更新输出是进程日志，保持等宽纯文本，不得被 markdown 化（转义后会被 <p>/<br> 重排）
   assert.ok(!/renderMarkdown\(updateState\.output/.test(src), '更新输出必须保持纯文本 pre')

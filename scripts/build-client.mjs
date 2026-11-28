@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('..', import.meta.url))
 const outFile = resolve(root, 'lib', 'client.js')
 const pkgFile = resolve(root, 'package.json')
-const pluginId = 'dsh-pet-remielle'
+const pluginId = '@remielle-dan/dsh-pet-remielle'
 
 /**
  * 读 src 下的源码段并把行尾归一化成 LF。

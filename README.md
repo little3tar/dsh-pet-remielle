@@ -1,6 +1,6 @@
 # dsh-pet-remielle · 蕾米埃尔桌宠
 
-[![npm version](https://img.shields.io/npm/v/dsh-pet-remielle)](https://www.npmjs.com/package/dsh-pet-remielle)
+[![npm version](https://img.shields.io/npm/v/@remielle-dan/dsh-pet-remielle)](https://www.npmjs.com/package/@remielle-dan/dsh-pet-remielle)
 [![awesome dsh plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -13,6 +13,8 @@
 - 设置页与插件详情页共用设置（外观 / 宠物 / 行为 / 桌面悬浮 / 关于）
 
 > 兼容 DeepSeek Harness（含其分支）的 web profile；**要求 DSH `> 0.2.0`（0.2.1 起，0.3.0 以下）**，更早版本不再支持（`engines.dsh` 会在安装时拦下）。桌面悬浮模式默认关闭，可按需开启。
+
+> 本仓库是个人维护的 fork（[little3tar/dsh-pet-remielle](https://github.com/little3tar/dsh-pet-remielle)）：npm 包名为 `@remielle-dan/dsh-pet-remielle`，插件行 id 与配置键仍是 `dsh-pet-remielle`，升级/重装不会丢设置；上游为 [Gin-7/dsh-pet-remielle](https://github.com/Gin-7/dsh-pet-remielle)。
 
 ---
 
@@ -79,19 +81,19 @@ assets/pets/<id>/pics/<n>.png      作品图（双击宠物随机弹出，n 从 
 
 ```powershell
 # 方式一：npm 注册表（推荐，可一键增量更新）
-dsh plugin --profile web add dsh-pet-remielle
+dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
 
 # 方式二：GitHub 仓库（构建安装，无版本校验）
-dsh plugin --profile web add github:Gin-7/dsh-pet-remielle
+dsh plugin --profile web add github:little3tar/dsh-pet-remielle
 
 # 方式三：本地目录（开发调试，link 安装）
 dsh plugin --profile web add D:\path\to\dsh-pet-remielle
 
 # 方式四：GitHub Release tgz
-dsh plugin --profile web add "C:\Users\you\Downloads\dsh-pet-remielle-<version>.tgz"
+dsh plugin --profile web add "C:\Users\you\Downloads\little3tar-dsh-pet-remielle-<version>.tgz"
 ```
 
-插件行 id：`dsh-pet-remielle`。卸载即复原，无残留。
+插件行 id：`dsh-pet-remielle`（npm 包名：`@remielle-dan/dsh-pet-remielle`）。卸载即复原，无残留。
 
 ---
 
@@ -102,7 +104,7 @@ dsh plugin --profile web add "C:\Users\you\Downloads\dsh-pet-remielle-<version>.
 | 安装形态 | 版本 | 更新方式 |
 |---|---|---|
 | 本地链接（link） | ≥ 0.3.0 | 一键 `git pull`（增量） |
-| npm 注册表（registry） | ≥ 0.3.0 | 一键 `pnpm update dsh-pet-remielle`（增量） |
+| npm 注册表（registry） | ≥ 0.3.0 | 一键 `pnpm update --latest @remielle-dan/dsh-pet-remielle`（增量） |
 | 任意形态 | < 0.3.0 | **不支持自动更新**：0.3.0 起包名已变更，需彻底卸载旧版本后重新安装 |
 
 > 说明：0.3.0 之前存在**包名/行 id 变更**（0.2.0 之前为 `@dsh-external/dsh-client-ui-pet-remielle`，0.2.0–0.3.0 为 `dsh-pet-remielle`）。直接 `git pull`/`pnpm update` 无法跨过该变更，所以低于 0.3.0 **必须先卸载旧版再重装新版**（否则会出现 `loaded without registering … via __ModuleLoader__.load` 之类的加载报错）。命令如下：
@@ -113,8 +115,8 @@ dsh plugin --profile web remove @dsh-external/dsh-client-ui-pet-remielle   # 0.2
 dsh plugin --profile web remove dsh-pet-remielle                            # 0.2.0 之后
 
 # 重新安装最新版（npm 或 GitHub 均可）
-dsh plugin --profile web add dsh-pet-remielle
-# 或： dsh plugin --profile web add github:Gin-7/dsh-pet-remielle
+dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
+# 或： dsh plugin --profile web add github:little3tar/dsh-pet-remielle
 ```
 
 > 在「插件 → 蕾米埃尔桌宠 → 关于」中，低于 0.3.0 的版本点击「一键更新」也会给出同样的卸载/重装指引，不会直接覆盖升级。

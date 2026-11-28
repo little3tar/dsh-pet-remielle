@@ -301,7 +301,7 @@ const renderMarkdown = __md.renderMarkdown
 
 function baseUpdateNotes() {
   if (latestInfo.needsCleanReinstall) {
-    return '版本低于 0.3.0，包名已变更，无法自动更新。\n请先彻底卸载旧版本，再重新安装 dsh-pet-remielle。'
+    return '版本低于 0.3.0，包名已变更，无法自动更新。\n请先彻底卸载旧版本，再重新安装 @remielle-dan/dsh-pet-remielle。'
   }
   return latestInfo.notes || '(无更新说明)'
 }
@@ -349,7 +349,7 @@ function renderUpdateCard() {
   // 同跳发布页，已合并。needsCleanReinstall 有专属的「查看升级说明」，不重复。
   if (!latestInfo.needsCleanReinstall) {
     var manualBtn = mk('button', 'padding:6px 14px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2,#d8d8d8);background:transparent;cursor:pointer;font-size:13px;font-family:inherit;margin-right:auto;', '手动更新（GitHub）')
-    manualBtn.addEventListener('click', function () { window.open('https://github.com/Gin-7/dsh-pet-remielle', '_blank') })
+    manualBtn.addEventListener('click', function () { window.open('https://github.com/little3tar/dsh-pet-remielle', '_blank') })
     actions.appendChild(manualBtn)
   }
   if (phase === 'running') {
@@ -360,7 +360,7 @@ function renderUpdateCard() {
     actions.appendChild(mk('span', 'color:#2fa24c;font-weight:600;font-size:13px;', '✔ 请重启 DSH 后生效'))
   } else if (latestInfo.needsCleanReinstall) {
     var upgrade = mk('button', 'padding:6px 14px;border-radius:8px;border:none;background:var(--dsw-alias-brand-primary,#526aa8);color:#fff;cursor:pointer;font-size:13px;font-family:inherit;', '查看升级说明')
-    upgrade.addEventListener('click', function () { window.open('https://github.com/Gin-7/dsh-pet-remielle#升级', '_blank') })
+    upgrade.addEventListener('click', function () { window.open('https://github.com/little3tar/dsh-pet-remielle#升级', '_blank') })
     actions.appendChild(upgrade)
   } else {
     var updBtn = mk('button', 'padding:6px 14px;border-radius:8px;border:none;background:var(--dsw-alias-brand-primary,#526aa8);color:#fff;cursor:pointer;font-size:13px;font-family:inherit;', '一键更新')
@@ -1310,11 +1310,11 @@ function PetsSection(props) {
         ? React.createElement('div', { style: { margin: '10px 0 0' } },
             React.createElement('p', { style: { margin: '0 0 6px', fontSize: 13 } }, '发现新版本 ' + updInfo.latest + '。'),
             React.createElement('p', { style: { margin: '0 0 10px', fontSize: 13, lineHeight: 1.6 } },
-              '你的版本低于 0.3.0，0.3.0 起包名已变更，无法自动增量更新。请先彻底卸载旧版本，再重新安装 dsh-pet-remielle。'),
+              '你的版本低于 0.3.0，0.3.0 起包名已变更，无法自动增量更新。请先彻底卸载旧版本，再重新安装 @remielle-dan/dsh-pet-remielle。'),
             React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
               React.createElement('button', {
                 type: 'button', className: 'rm2-pet-btn', style: { fontSize: 13, padding: '6px 14px' },
-                onClick: function () { window.open('https://github.com/Gin-7/dsh-pet-remielle#升级', '_blank') },
+                onClick: function () { window.open('https://github.com/little3tar/dsh-pet-remielle#升级', '_blank') },
               }, '查看升级说明'),
             ),
           )
@@ -1330,7 +1330,7 @@ function PetsSection(props) {
               }, '一键更新'),
               React.createElement('button', {
                 type: 'button', className: 'rm2-pet-btn', style: { fontSize: 13, padding: '6px 14px' },
-                onClick: function () { window.open('https://github.com/Gin-7/dsh-pet-remielle', '_blank') },
+                onClick: function () { window.open('https://github.com/little3tar/dsh-pet-remielle', '_blank') },
               }, '去 GitHub 查看'),
             ),
           )
@@ -1348,11 +1348,11 @@ function PetsSection(props) {
       React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
         React.createElement('button', {
           type: 'button', className: 'rm2-pet-btn', style: { fontSize: 13, padding: '6px 14px' },
-          onClick: function () { window.open('https://github.com/Gin-7/dsh-pet-remielle/issues/new?template=bug_report.yml', '_blank') },
+          onClick: function () { window.open('https://github.com/little3tar/dsh-pet-remielle/issues/new?template=bug_report.yml', '_blank') },
         }, '提交 Bug'),
         React.createElement('button', {
           type: 'button', className: 'rm2-pet-btn', style: { fontSize: 13, padding: '6px 14px' },
-          onClick: function () { window.open('https://github.com/Gin-7/dsh-pet-remielle/issues/new?template=feature_request.yml', '_blank') },
+          onClick: function () { window.open('https://github.com/little3tar/dsh-pet-remielle/issues/new?template=feature_request.yml', '_blank') },
         }, '功能建议'),
       ),
     ),

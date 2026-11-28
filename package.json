@@ -1,8 +1,11 @@
 {
-  "name": "dsh-pet-remielle",
-  "version": "0.4.7",
+  "name": "@remielle-dan/dsh-pet-remielle",
+  "version": "0.4.8",
   "description": "蕾米埃尔（Remielle）桌宠 for DeepSeek Harness (DSH): session-event-driven sticker pet with status bubbles, SSE live updates, and a desktop floating window",
   "private": false,
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "src/index.js",
   "exports": {
@@ -76,6 +79,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Gin-7/dsh-pet-remielle.git"
+    "url": "https://github.com/little3tar/dsh-pet-remielle.git"
+  },
+  "homepage": "https://github.com/little3tar/dsh-pet-remielle#readme",
+  "bugs": {
+    "url": "https://github.com/little3tar/dsh-pet-remielle/issues"
   }
 }
