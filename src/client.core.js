@@ -352,6 +352,12 @@ function renderUpdateCard() {
     manualBtn.addEventListener('click', function () { window.open('https://github.com/little3tar/dsh-pet-remielle', '_blank') })
     actions.appendChild(manualBtn)
   }
+  var navigation = pluginCtx && typeof pluginCtx.get === 'function' ? pluginCtx.get('pluginNavigation') : null
+  if (navigation && typeof navigation.openBundle === 'function') {
+    var officialBtn = mk('button', 'padding:6px 14px;border-radius:8px;border:1px solid var(--dsw-alias-border-l2,#d8d8d8);background:transparent;cursor:pointer;font-size:13px;', 'DSH 插件页面')
+    officialBtn.addEventListener('click', function () { navigation.openBundle(RM_PLUGIN_PACKAGE) })
+    actions.appendChild(officialBtn)
+  }
   if (phase === 'running') {
     // 更新中：纯状态文案——不渲染任何不可点击的假按钮
     var elapsedS = prog && prog.elapsedMs ? Math.round(prog.elapsedMs / 1000) : 0
@@ -442,7 +448,10 @@ function runSelfUpdate() {
   updateState = { phase: 'running', output: '' }
   renderUpdateCard()
   startUpdateWatchdog()
-  fetch(UPDATE_ENDPOINT, { method: 'POST' })
+  fetch(UPDATE_ENDPOINT, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ version: latestInfo && latestInfo.latest }),
+  })
     .then(function (r) { return r.json().catch(function () { return null }).then(function (j) { return { ok: r.ok, j: j } }) })
     .then(function (res) {
       if (res.ok && res.j && res.j.ok) {
@@ -719,10 +728,18 @@ function subscribeAccountRefresh(ctx) {
   } catch (e) { remote = null }
   if (!remote || typeof remote.$on !== 'function') return undefined
   var disposers = []
-  var track = function (off) { if (typeof off === 'function') disposers.push(off) }
-  track(remote.$on('credentials/record-updated', refreshBalanceWidget))
-  track(remote.$on('deepseek-account/session-expired', refreshBalanceWidget))
-  track(remote.$on('deepseek-account/model-sign-in-required', refreshBalanceWidget))
+  // $on 在非交互 remote（interactions !== 'answer'）上会抛；单个事件失败只降级
+  // 为少一条订阅，不能让整个客户端插件挂载失败。
+  var track = function (name) {
+    try {
+      var off = remote.$on(name, refreshBalanceWidget)
+      if (typeof off === 'function') disposers.push(off)
+    } catch (e) { /* 该事件通道不可用 */ }
+  }
+  track('credentials/record-updated')
+  track('deepseek-account/session-expired')
+  track('deepseek-account/model-sign-in-required')
+  if (!disposers.length) return undefined
   return function () {
     while (disposers.length) {
       try { disposers.pop()() } catch (e) { /* 解绑失败不阻塞重载 */ }
@@ -1176,8 +1193,10 @@ function PetsSection(props) {
             : '记账靠余额差值累计，有误差，免令牌。'
         ),
         // 令牌配置（仅 token 模式且用量开启时显示）
-        v.usageMode === 'token'
-          ? credential && credential.available
+        v.usageMode === 'token' && v.showBubbleUsage === true
+          ? credential === null
+            ? React.createElement('p', { style: { margin: 0, opacity: 0.5, fontSize: 11 } }, '读取凭据状态…')
+            : credential.available
             ? React.createElement('div', { style: { display: 'grid', gap: 6 } },
                 React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' } },
                   React.createElement('span', {
@@ -1205,7 +1224,7 @@ function PetsSection(props) {
                   }),
                   React.createElement('button', {
                     type: 'button', className: 'rm2-pet-btn rm2-pet-btn-primary', style: { fontSize: 12, padding: '3px 10px' },
-                    disabled: !config || credBusy || credential.writable === false || !String(credValue || '').trim(),
+                    disabled: !config || v.showBubbleUsage !== true || credBusy || credential.writable === false || !String(credValue || '').trim(),
                     onClick: saveCredential,
                   }, credBusy ? '保存中…' : '保存'),
                 ),
@@ -1614,7 +1633,8 @@ function mountPet(ctx) {
   confirmTitle.className = 'rm2-pet-confirm-title'
   var confirmBody = mk('div')
   confirmBody.className = 'rm2-pet-confirm-body'
-  confirmBody.innerHTML = '需要下载 <b>Electron 运行时（约 221 MB）</b>才能开启桌面悬浮窗。<br>下载将从 npmmirror 镜像或 GitHub 获取。'
+  var confirmHideTimer
+  var awaitingDownloadConfirmation = false
   var confirmProgress = mk('div')
   confirmProgress.style.cssText = 'display:none;margin:14px 0 0;'
   var confirmPctText = mk('div', '', '0%')
@@ -1644,6 +1664,8 @@ function mountPet(ctx) {
   document.body.appendChild(confirmOverlay)
   confirmCancel.addEventListener('click', function () {
     confirmOverlay.style.display = 'none'
+    if (!awaitingDownloadConfirmation) return
+    awaitingDownloadConfirmation = false
     fetch(DESKTOP_ENDPOINT + '/cancel-download', { method: 'POST' }).catch(function () {})
     patchConfig('desktopMode', false) // 取消 = 不启用桌面模式，开关回到关闭
   })
@@ -2110,58 +2132,51 @@ function mountPet(ctx) {
       window.dispatchEvent(new Event('storage'))
     } catch (e) { /* storage may be unavailable in an embedded shell */ }
   }
-  function controlLabel(node) {
-    if (!node) return ''
-    var aria = typeof node.getAttribute === 'function' ? (node.getAttribute('aria-label') || '') : ''
-    return String(node.innerText || node.textContent || aria || '').replace(/\s+/g, ' ').trim()
-  }
-  function approvalPanels(sessionId) {
-    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return []
+  function clickNativeAllowOnce(sessionId, expectedKey) {
     var roots = document.querySelectorAll('[data-conversation-session]')
-    if (roots.length > 0) {
-      var scoped = []
-      for (var r = 0; r < roots.length; r++) {
-        var root = roots[r]
-        var rootSession = typeof root.getAttribute === 'function' ? root.getAttribute('data-conversation-session') : ''
-        if (sessionId && rootSession !== sessionId) continue
-        var found = typeof root.querySelectorAll === 'function' ? root.querySelectorAll('[data-approval-key]') : []
-        for (var f = 0; f < found.length; f++) scoped.push(found[f])
+    var panels = []
+    for (var root of roots) {
+      if (root.getAttribute('data-conversation-session') === sessionId) {
+        panels.push(...root.querySelectorAll('[data-approval-key]'))
       }
-      return scoped
     }
-    var panels = document.querySelectorAll('[data-approval-key]')
-    return panels.length === 1 ? panels : []
-  }
-  function clickNativeAllowOnce(sessionId) {
-    if (sessionId && currentSessionIdOf() !== sessionId) return false
-    var panels = approvalPanels(sessionId)
-    for (var p = 0; p < panels.length; p++) {
-      var nodes = panels[p].querySelectorAll('button, [role="button"]')
-      for (var i = 0; i < nodes.length; i++) {
-        if (/(允许一次|allow once)/i.test(controlLabel(nodes[i]))) {
-          nodes[i].click()
-          return true
-        }
-      }
+    if (!roots.length) panels = document.querySelectorAll('[data-approval-key]')
+    if (panels.length !== 1 || panels[0].getAttribute?.('aria-busy') === 'true') return false
+    if (expectedKey && panels[0].getAttribute('data-approval-key') !== expectedKey) return false
+    for (var button of panels[0].querySelectorAll('button, [role="button"]')) {
+      var label = String(button.innerText || button.textContent || button.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()
+      if (button.disabled || !/^(允许一次|allow once)$/i.test(label)) continue
+      button.click()
+      return true
     }
     return false
   }
-  function approveSession(sessionId) {
-    // Open the conversation so ApprovalPanel mounts, then click native 「允许一次」.
-    if (!sessionId || !ctx) return
-    var workspace = optionalService('uiWorkspace')
-    var canOpen = workspace && typeof workspace.openSession === 'function'
-      || ctx.sessions && typeof ctx.sessions.open === 'function'
-    if (!canOpen) return
+  var clickedApprovals = new WeakSet()
+  function approveSession(sessionId, approvalId) {
+    if (!sessionId) return
+    var pending = optionalService('uiSession')?.pendingInteractions
+    var request = pending?.getSnapshot().get(sessionId)
     openSession(sessionId)
-    var attempts = 80
-    var tryClick = function () {
-      var current = currentSessionIdOf()
-      if (current === sessionId && clickNativeAllowOnce(sessionId)) return
-      if (current !== sessionId) openSession(sessionId)
-      if (attempts-- > 0) window.setTimeout(tryClick, 50)
+    if (!approvalId || (pending && (request?.kind !== 'approval' || !request.answerable))) return
+    var deadline = Date.now() + 4000
+    function matchesApproval(snapshot) {
+      var entry = snapshot?.sessions?.find(function (item) { return item.sessionId === sessionId })
+      return entry?.approval && entry.approvalId === approvalId
+        && (!entry.approvalCallId || !request?.callId || entry.approvalCallId === request.callId)
     }
-    window.setTimeout(tryClick, 50)
+    var tryClick = function () {
+      if (disposed || Date.now() > deadline || !matchesApproval(lastSnapshot)) return
+      if (pending && (pending.getSnapshot().get(sessionId) !== request || !request.answerable || clickedApprovals.has(request))) return
+      if (currentSessionIdOf() === sessionId && clickNativeAllowOnce(sessionId, request?.key)) {
+        if (request) clickedApprovals.add(request)
+        return
+      }
+      window.setTimeout(tryClick, 50)
+    }
+    if (!pending) return window.setTimeout(tryClick, 50)
+    fetchState().then(function (snapshot) {
+      if (!disposed && matchesApproval(snapshot)) window.setTimeout(tryClick, 50)
+    })
   }
   function currentSessionIdOf() {
     if (activeGlobalPanel()) return undefined
@@ -2223,7 +2238,7 @@ function mountPet(ctx) {
     action.addEventListener('click', function (event) {
       event.preventDefault()
       event.stopPropagation()
-      if (el.canApprove) approveSession(el.targetSessionId)
+      if (el.canApprove) approveSession(el.targetSessionId, el.approvalId)
       else openSession(el.targetSessionId, el.completed)
     })
     node.addEventListener('pointerdown', function (event) { event.stopPropagation() })
@@ -2240,6 +2255,11 @@ function mountPet(ctx) {
   var clearBubbleTitleTimer = __bubbleTitle.clearBubbleTitleTimer
   var commitBubbleTitle = __bubbleTitle.commitBubbleTitle
   var applyBubbleTitle = __bubbleTitle.applyBubbleTitle
+  function reflowBubbleTitle() {
+    if (!disposed && lastSnapshot && currentBubblePage === 0 && bubbleStack.style.display !== 'none') {
+      updateBubbles(lastSnapshot)
+    }
+  }
   function renderBubble(el, entry, index) {
     var text = entry.message || ''
     var detail = entry.detail || ''
@@ -2255,7 +2275,7 @@ function mountPet(ctx) {
       if (petTipAnchor === el.node) hidePetTip()
       return
     }
-    applyBubbleTitle(el, entry)
+    applyBubbleTitle(el, entry, reflowBubbleTitle)
     // 详情行为单行文本，用 block 使 overflow/ellipsis 生效（display:flex 会让 text-overflow 失效）
     var shown = __bubbleTitle.detailShown(detail)
     el.detail.style.display = detail ? 'block' : 'none'
@@ -2264,11 +2284,12 @@ function mountPet(ctx) {
       el.detailText.textContent = shown
     }
     var attention = attentionOf(entry)
-    var approval = approvalOf(entry)
+    var approval = approvalOf(entry) && !!entry.approvalId
     var planReview = planReviewOf(entry)
     var completed = completionOf(entry)
     el.targetSessionId = targetSessionOf(entry)
     el.canApprove = approval
+    el.approvalId = entry.approvalId
     el.completed = completed
     // 占位卡不可交互（activate 有守卫），提示不能落进「点击跳转」兜底文案。
     __bubbleTitle.applyCardChrome(el, entry, index, {
@@ -2720,13 +2741,17 @@ function mountPet(ctx) {
       }
     }
     if (snapshot.kind === 'session-action') {
-      if (snapshot.sessionId && snapshot.approve) approveSession(snapshot.sessionId)
-      // 桌面悬浮窗点击气泡卡（approve=false）：仅跳转到该对话；完成卡顺带 ack。
+      if (snapshot.approve === true) approveSession(snapshot.sessionId, snapshot.approvalId)
       else if (snapshot.sessionId) openSession(snapshot.sessionId, snapshot.completed === true)
       return
     }
     if (snapshot.kind === 'download') {
+      awaitingDownloadConfirmation = snapshot.phase === 'confirm'
       if (snapshot.phase === 'confirm') {
+        window.clearTimeout(confirmHideTimer)
+        confirmBody.innerHTML = snapshot.defaultCache
+          ? '当前目录中的 Electron 无法启动。是否从 npmmirror 或 GitHub 下载运行时（约 221 MB）到 Windows 默认缓存？'
+          : '需要下载 <b>Electron 运行时（约 221 MB）</b>才能开启桌面悬浮窗。<br>下载将从 npmmirror 镜像或 GitHub 获取。'
         // 弹窗必须整体复位：上一轮 done/error 会隐藏 OK 键、把取消键改成
         // 「关闭」。不复位的话再次弹出的确认框里「开始下载」根本不存在，
         // 用户只能关闭 → 循环弹窗、永远无法下载（DSH Desktop 实测）。
@@ -2757,7 +2782,7 @@ function mountPet(ctx) {
         confirmOk.style.display = 'none'
         confirmCancel.textContent = '关闭'
         confirmCancel.style.display = ''
-        setTimeout(function () { confirmOverlay.style.display = 'none' }, 1500)
+        confirmHideTimer = window.setTimeout(function () { confirmOverlay.style.display = 'none' }, 1500)
       } else if (snapshot.phase === 'error') {
         confirmPctText.textContent = snapshot.text || '下载失败，页面内宠物继续可用'
         confirmFill.style.width = '0%'
@@ -3550,8 +3575,14 @@ function mountPet(ctx) {
     // 否则插件禁用再启用（或 HMR）会累积连接、监听器与 detached DOM
     if (stream) { try { stream.close() } catch (e) { /* already closed */ } stream = null }
     if (unsubBalance) { try { unsubBalance() } catch (e) { /* ignore */ } unsubBalance = null }
+    // 账号刷新订阅只在 apply 里挂过 effect；DSH 0.2 停用不走 effect 清理，这里兜底。
+    releaseAccountRefresh()
+    // 悬停浮层：清掉兜底计时器并移除节点，避免禁用后浮层还挂到 20s。
+    try { hidePetTip() } catch (e) { /* ignore */ }
+    if (petTip && petTip.parentNode) petTip.remove()
     if (balanceWaitTimer) window.clearInterval(balanceWaitTimer)
     if (pulseFallbackTimer) window.clearTimeout(pulseFallbackTimer)
+    if (confirmHideTimer) window.clearTimeout(confirmHideTimer)
     if (updatePollTimer) window.clearInterval(updatePollTimer)
     if (desktopHideTimer) { window.clearTimeout(desktopHideTimer); desktopHideTimer = null }
     for (const field of Object.keys(visualTimers)) window.clearTimeout(visualTimers[field])
@@ -3606,7 +3637,7 @@ function registerSettingsSlots(ctx) {
     effect(function () { return slots.inject('plugins.bundle.config', function () {
       return trackSlot(slots.register({
         name: 'plugins.bundle.config',
-        key: 'dsh-pet-remielle',
+        key: RM_PLUGIN_PACKAGE,
         label: function () { return '蕾米埃尔桌宠' },
         inject: function () { return {} },
       }, RemielleBundleConfig))
@@ -3639,17 +3670,34 @@ function registerSettingsSlots(ctx) {
 
 /** ---------- plugin entry ---------- */
 
+/**
+ * 账号刷新订阅的解绑函数。
+ *
+ * 只挂 ctx.effect 不够：DSH 0.2 停用插件时不调用 effect 清理钩子，监听器会活到
+ * 页面刷新，重新启用后又叠一套。这里同时存一份，交给 teardownPetClient 兜底。
+ */
+var accountRefreshOff = null
+
+/** 解绑账号刷新订阅（幂等）。teardownPetClient 与 ctx.effect 都会调它。 */
+function releaseAccountRefresh() {
+  var fn = accountRefreshOff
+  accountRefreshOff = null
+  if (typeof fn === 'function') {
+    try { fn() } catch (e) { /* 解绑失败不阻塞重载 */ }
+  }
+}
+
 function apply(ctx) {
   if (typeof document === 'undefined' || !document.body) return
   pluginCtx = ctx
 
   registerSettingsSlots(ctx)
   mountPet(ctx)
-  // 订阅挂到 effect 上，插件重载/停用时一并解绑。
-  if (typeof ctx.effect === 'function') {
-    ctx.effect(function () { return subscribeAccountRefresh(ctx) }, 'dsh-pet-remielle: account refresh')
-  } else {
-    subscribeAccountRefresh(ctx)
+  var off = subscribeAccountRefresh(ctx)
+  accountRefreshOff = typeof off === 'function' ? off : null
+  // 正常路径注册到 effect；teardownPetClient 再兜一次（releaseAccountRefresh 幂等）。
+  if (typeof ctx.effect === 'function' && accountRefreshOff) {
+    ctx.effect(function () { return releaseAccountRefresh }, 'dsh-pet-remielle: account refresh')
   }
 }
 

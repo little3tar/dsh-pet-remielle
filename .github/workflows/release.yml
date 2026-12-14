@@ -49,7 +49,7 @@ jobs:
         run: npm run check
 
       - name: 完整测试
-        run: npm test
+        run: npm run test:all
 
       - name: 构建产物与源码同步
         run: |
