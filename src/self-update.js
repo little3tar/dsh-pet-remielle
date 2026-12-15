@@ -32,6 +32,7 @@ import http from 'node:http'
 import https from 'node:https'
 import tls from 'node:tls'
 import { localHostOk } from './local-access.js'
+import { migrateToUpstream } from './migrate.js'
 
 // Keep the previous named export for internal consumers while sharing the implementation.
 export { localHostOk }
@@ -522,6 +523,7 @@ export async function checkHandler(req, res) {
 // - run / resolveInstall：测试注入假实现用。
 const hooks = {
   manager: null,
+  getEditor: null,
   stopDesktopWindow: null,
   onUpdateSuccess: null,
   onUpdateFinished: null,
@@ -529,6 +531,7 @@ const hooks = {
   resolveInstall,
 }
 export function setSelfUpdateHooks(next = {}) {
+  if ('getEditor' in next) hooks.getEditor = next.getEditor
   if ('manager' in next) {
     const manager = next.manager
     hooks.manager = typeof manager?.listVersions === 'function' && typeof manager?.updateBundle === 'function' ? manager : null
@@ -550,6 +553,25 @@ export function setSelfUpdateHooks(next = {}) {
 
 async function quiesceDesktopWindow() {
   if (await hooks.stopDesktopWindow?.() === false) throw new Error('桌宠窗口未退出，请关闭窗口后重试更新')
+}
+
+export async function migrateHandler(req, res) {
+  if (!localHostOk(req) || !req.headers.origin || req.headers['x-remielle-migration'] !== 'confirm') {
+    return json(res, 403, { ok: false, output: '请在本机打开 DSH 页面并确认迁移。' })
+  }
+  if (req.method !== 'POST') return json(res, 405, { ok: false, output: '需要 POST 请求。' })
+  if (updateProgress.running) return json(res, 409, { ok: false, output: '已有更新或迁移正在进行。' })
+  beginUpdateProgress()
+  try {
+    const result = await migrateToUpstream({
+      personal: PKG, profileDir: hooks.resolveInstall().profileDir,
+      manager: hooks.manager, editor: hooks.getEditor?.(), stopDesktop: quiesceDesktopWindow,
+    })
+    json(res, result.ok ? 200 : 409, result)
+  } finally {
+    endUpdateProgress()
+    hooks.onUpdateFinished?.('unchanged')
+  }
 }
 
 export async function updateHandler(req, res) {

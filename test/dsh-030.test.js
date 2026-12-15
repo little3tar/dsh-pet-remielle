@@ -1,8 +1,52 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, readdirSync, rmdirSync, unlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { migrateToUpstream } from '../src/migrate.js'
 import { createSettingsScope, STATE_ENDPOINT } from '../src/index.js'
 import { PKG, checkHandler, getUpdateProgress, setSelfUpdateHooks, updateHandler } from '../src/self-update.js'
 import { invoke, startHost } from './helpers/host.mjs'
+
+test('迁移保留个人版备份，遇到上游配置冲突时恢复原选择', async (context) => {
+  const profileDir = mkdtempSync(join(tmpdir(), 'remielle-migrate-'))
+  context.after(() => {
+    for (const folder of readdirSync(profileDir)) {
+      unlinkSync(join(profileDir, folder, 'settings.json'))
+      rmdirSync(join(profileDir, folder))
+    }
+    rmdirSync(profileDir)
+  })
+  const upstream = PKG.split('/')[1]
+  const settings = { scale: 1.3, paused: true }
+  const configs = { [PKG]: settings, [upstream]: { scale: 1.5 } }
+  let active = PKG
+  const manager = {
+    listBundles: () => [PKG, upstream].map(name => ({
+      name, enabled: active === name, installed: true, update: 'registry', version: '0.4.14',
+    })),
+    setBundleEnabled(name, enabled) {
+      assert.equal(active, enabled ? null : name)
+      active = enabled ? name : null
+      return { application: 'applied' }
+    },
+  }
+  const original = { fiber: {}, options: { id: upstream, name: PKG, config: settings } }
+  const editor = {
+    documentPath: join(profileDir, 'cordis.patch.yml'),
+    entries: () => active === PKG ? [original] : [{ fiber: {}, options: { id: upstream, name: active, config: configs[active] } }],
+    edit(entry, change) { configs[active] = change(entry.options.config, {}) },
+  }
+  const migrate = () => migrateToUpstream({ personal: PKG, profileDir, manager, editor, stopDesktop() {} })
+  assert.match((await migrate()).output, /已恢复个人版/)
+  assert.equal(active, PKG)
+  assert.deepEqual(configs[upstream], { scale: 1.5 })
+  configs[upstream] = {}
+  assert.equal((await migrate()).ok, true)
+  assert.equal(active, upstream)
+  assert.deepEqual(configs[upstream], settings)
+  assert.deepEqual(JSON.parse(readFileSync(join(profileDir, readdirSync(profileDir)[0], 'settings.json'))), settings)
+})
 
 test('settings changes listen to the global loader notification on 0.3.0', () => {
   let watched = false

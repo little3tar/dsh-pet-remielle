@@ -28,7 +28,7 @@ import { electronArtifact, ensureElectronRuntime, isUsableElectronRoot, missingR
 import { clearRuntime, runtimeInfo, userDataDirOf } from './runtime-info.js'
 import {
   CHECK_ENDPOINT, UPDATE_ENDPOINT, PROGRESS_ENDPOINT, INFO_ENDPOINT,
-  checkHandler, updateHandler, progressHandler, infoHandler, setSelfUpdateHooks, killActiveUpdate, getUpdateProgress,
+  checkHandler, updateHandler, migrateHandler, progressHandler, infoHandler, setSelfUpdateHooks, killActiveUpdate, getUpdateProgress,
 } from './self-update.js'
 import {
   DEFAULT_PET_ID,
@@ -2190,6 +2190,7 @@ function mount(ctx, config = {}, eventCtx = ctx) {
       // 进程在更新期间继续占用旧页面/运行时（Runtime 本身现已缓存在包外）。
       setSelfUpdateHooks({
         manager: hostService(httpCtx, 'pluginManager'),
+        getEditor: () => hostService(httpCtx, 'hmr') ? hostService(httpCtx, 'configEditor') : null,
         stopDesktopWindow: async (reason = 'self-update') => {
           stopDesktop(reason, desktopModeNow ? 'updating' : 'off')
           const results = await Promise.all(closingWindows.values())
@@ -2209,6 +2210,7 @@ function mount(ctx, config = {}, eventCtx = ctx) {
           return null
         },
       })
+      httpCtx.effect(() => registerRoute({ kind: 'exact', path: `${UPDATE_ENDPOINT}/migrate`, handler: migrateHandler }))
       httpCtx.effect(
         () => registerRoute({ kind: 'exact', path: CHECK_ENDPOINT, handler: checkHandler }),
         'dsh-pet-remielle: version check endpoint',

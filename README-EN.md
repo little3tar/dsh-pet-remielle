@@ -1,6 +1,9 @@
 # dsh-pet-remielle · Remielle Desktop Pet
 
-[![npm version](https://img.shields.io/npm/v/@remielle-dan/dsh-pet-remielle)](https://www.npmjs.com/package/@remielle-dan/dsh-pet-remielle)
+> **Independent maintenance of this fork is paused. Future updates are available in [the upstream package](https://www.npmjs.com/package/dsh-pet-remielle).**
+> If you use `@remielle-dan/dsh-pet-remielle`, follow the [migration steps](#migrate-to-upstream). Enable only one package at a time.
+
+[![npm version](https://img.shields.io/npm/v/dsh-pet-remielle)](https://www.npmjs.com/package/dsh-pet-remielle)
 [![awesome dsh plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -14,7 +17,7 @@ A multi-pet web desktop pet **driven by real DSH session events** — it tracks 
 
 > Compatible with the DeepSeek Harness web profile and its forks on DSH `>0.2.0 <0.4.0-0`, including `0.3.0-rc.1`. Requires Node.js `>=24.22.3`. Desktop mode is off by default and can be enabled anytime.
 
-> This repository is a personal fork ([little3tar/dsh-pet-remielle](https://github.com/little3tar/dsh-pet-remielle)): the npm package is `@remielle-dan/dsh-pet-remielle`, while the plugin row id and config key stay `dsh-pet-remielle` (upgrades and reinstalls keep your settings). Upstream: [Gin-7/dsh-pet-remielle](https://github.com/Gin-7/dsh-pet-remielle).
+> Upstream `0.4.9` includes the features and fixes from the fork's `0.4.12`. The two packages use independent version numbers.
 
 ---
 
@@ -77,49 +80,25 @@ assets/pets/<id>/pics/<n>.png      Artwork images (double-click to pop, n starts
 
 ## Installation
 
-For **DSH / DeepSeek Harness** (including Fairy and other DSH-based forks) web profile.
+New users can install `dsh-pet-remielle` in the DSH plugin manager or run the following command.
 
 ```powershell
-# Option 1: npm registry (recommended, one-click incremental update)
-dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
-
-# Option 2: GitHub repository (build install, no version check)
-dsh plugin --profile web add github:little3tar/dsh-pet-remielle
-
-# Option 3: Local directory (dev/debug, link install)
-dsh plugin --profile web add D:\path\to\dsh-pet-remielle
-
-# Option 4: GitHub Release tgz
-dsh plugin --profile web add "C:\Users\you\Downloads\little3tar-dsh-pet-remielle-<version>.tgz"
+dsh plugin --profile web add dsh-pet-remielle
 ```
 
-Plugin row id: `dsh-pet-remielle` (npm package: `@remielle-dan/dsh-pet-remielle`). Uninstalling removes everything cleanly.
+## Migrate to upstream
 
----
-
-## Updating
-
-Built-in update check in Plugins → Remielle Desktop Pet → About + bottom-right update bubble: registry installs use the official DSH plugin manager to find compatible versions and update them, including its failure restoration. The DSH Plugins page is also available from the update card.
-
-| Install type | Version | Update method |
-|---|---|---|
-| Local link | ≥ 0.3.0 | One-click `git pull` (incremental) |
-| npm registry | ≥ 0.3.0 | Official `pluginManager.listVersions` / `updateBundle`; older hosts retain `pnpm update --latest` |
-| Any type | < 0.3.0 | **No auto-update**: package/row-id changed since 0.3.0 — must fully uninstall then reinstall |
-
-> **Why?** Before 0.3.0 there were package/row-id renames (before 0.2.0 it was `@dsh-external/dsh-client-ui-pet-remielle`, from 0.2.0–0.3.0 it was `dsh-pet-remielle`). `git pull`/`pnpm update` can't cross that boundary, so versions below 0.3.0 must be uninstalled first (otherwise you get `loaded without registering … via __ModuleLoader__.load` errors):
+1. Update the fork to `0.4.13` in DSH and refresh the page. If the live update fails, exit DSH, run the command below and restart DSH.
+2. In the local web app, choose **立即迁移** and then **确认迁移**. You can reopen the notice under **宠物管理 → 关于 → 迁移到上游**. Leave the plugin manager idle until migration finishes.
+3. Refresh the page and check the active package, appearance and desktop mode. You can then uninstall the disabled fork. Check the upstream package for future updates.
 
 ```powershell
-# Uninstall by the actual old row id (whichever applies):
-dsh plugin --profile web remove @dsh-external/dsh-client-ui-pet-remielle   # <= 0.2.0
-dsh plugin --profile web remove dsh-pet-remielle                            # > 0.2.0
-
-# Reinstall latest:
-dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
-# or: dsh plugin --profile web add github:little3tar/dsh-pet-remielle
+dsh plugin --profile web add @remielle-dan/dsh-pet-remielle@0.4.13
 ```
 
-> The same uninstall/reinstall guidance is shown in Plugins → Remielle Desktop Pet → About when the installed version is below 0.3.0.
+Automatic migration requires a local npm installation with DSH plugin management, configuration editing and hot reload. It installs upstream `0.4.9` or keeps a newer stable version already installed. The pet settings backup is stored under `remielle-backup-*/settings.json` in the active profile. Keep this file private.
+
+**Manual migration and recovery**　For older hosts, linked installs or conflicting upstream settings, record your preferences and back up the active profile's `cordis.patch.yml`. Install upstream without enabling it. Disable the fork before enabling upstream. DSH can store settings under separate package names even when the plugin ID is the same. Restore any missing preferences in Settings. To switch back, disable upstream, enable the fork and restart DSH.
 
 ---
 

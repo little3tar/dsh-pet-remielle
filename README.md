@@ -1,6 +1,9 @@
 # dsh-pet-remielle · 蕾米埃尔桌宠
 
-[![npm version](https://img.shields.io/npm/v/@remielle-dan/dsh-pet-remielle)](https://www.npmjs.com/package/@remielle-dan/dsh-pet-remielle)
+> **个人版暂停维护，后续更新请使用 [上游包 `dsh-pet-remielle`](https://www.npmjs.com/package/dsh-pet-remielle)。**
+> 已安装 `@remielle-dan/dsh-pet-remielle` 的用户请先阅读[迁移步骤](#迁移到上游)。两个包不能同时启用。
+
+[![npm version](https://img.shields.io/npm/v/dsh-pet-remielle)](https://www.npmjs.com/package/dsh-pet-remielle)
 [![awesome dsh plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -14,7 +17,7 @@
 
 > 兼容 DeepSeek Harness（含其分支）的 web profile。**要求 DSH `>0.2.0 <0.4.0-0`，含 `0.3.0-rc.1`，Node.js `>=24.22.3`**。桌面悬浮模式默认关闭，可按需开启。
 
-> 本仓库是个人维护的 fork（[little3tar/dsh-pet-remielle](https://github.com/little3tar/dsh-pet-remielle)）：npm 包名为 `@remielle-dan/dsh-pet-remielle`，插件行 id 与配置键仍是 `dsh-pet-remielle`，升级/重装不会丢设置；上游为 [Gin-7/dsh-pet-remielle](https://github.com/Gin-7/dsh-pet-remielle)。
+> 上游 `0.4.9` 已包含个人版 `0.4.12` 的功能和修复。两边独立编号，切换后看到较小的版本号是正常的。
 
 ---
 
@@ -77,49 +80,25 @@ assets/pets/<id>/pics/<n>.png      作品图（双击宠物随机弹出，n 从 
 
 ## 安装
 
-适用于 **DSH / DeepSeek Harness**（含 Fairy 等基于 DSH 的分支）的 web profile。
+新用户可在 DSH 插件管理器中安装 `dsh-pet-remielle`，也可以在终端执行以下命令。
 
 ```powershell
-# 方式一：npm 注册表（推荐，可一键增量更新）
-dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
-
-# 方式二：GitHub 仓库（构建安装，无版本校验）
-dsh plugin --profile web add github:little3tar/dsh-pet-remielle
-
-# 方式三：本地目录（开发调试，link 安装）
-dsh plugin --profile web add D:\path\to\dsh-pet-remielle
-
-# 方式四：GitHub Release tgz
-dsh plugin --profile web add "C:\Users\you\Downloads\little3tar-dsh-pet-remielle-<version>.tgz"
+dsh plugin --profile web add dsh-pet-remielle
 ```
 
-插件行 id：`dsh-pet-remielle`（npm 包名：`@remielle-dan/dsh-pet-remielle`）。卸载即复原，无残留。
+## 迁移到上游
 
----
-
-## 更新
-
-插件内置「宠物管理 → 更新」页 + 右下角更新气泡。注册表安装优先通过 DSH 官方插件管理器检查兼容版本并执行一键更新；管理器负责替换失败时的恢复，也可打开 DSH 插件页面操作。
-
-| 安装形态 | 版本 | 更新方式 |
-|---|---|---|
-| 本地链接（link） | ≥ 0.3.0 | 一键 `git pull`（增量） |
-| npm 注册表（registry） | ≥ 0.3.0 | 官方 `pluginManager.listVersions` / `updateBundle`；旧宿主保留 `pnpm update --latest` |
-| 任意形态 | < 0.3.0 | **不支持自动更新**：0.3.0 起包名已变更，需彻底卸载旧版本后重新安装 |
-
-> 说明：0.3.0 之前存在**包名/行 id 变更**（0.2.0 之前为 `@dsh-external/dsh-client-ui-pet-remielle`，0.2.0–0.3.0 为 `dsh-pet-remielle`）。直接 `git pull`/`pnpm update` 无法跨过该变更，所以低于 0.3.0 **必须先卸载旧版再重装新版**（否则会出现 `loaded without registering … via __ModuleLoader__.load` 之类的加载报错）。命令如下：
+1. 在 DSH 插件管理器将个人版更新到 `0.4.13`，刷新网页。若热更新失败，请退出 DSH，在终端执行下方命令，再启动 DSH。
+2. 在本机网页选择「立即迁移 → 确认迁移」。关闭过提示的用户可从「宠物管理 → 关于 → 迁移到上游」重新打开。迁移期间请勿操作插件管理器。
+3. 刷新网页，检查插件包名、桌宠外观和桌面模式。确认正常后可卸载已停用的个人版，今后在上游包检查更新。
 
 ```powershell
-# 按实际安装的旧行 id 卸载（以下两条按需执行）
-dsh plugin --profile web remove @dsh-external/dsh-client-ui-pet-remielle   # 0.2.0 及之前
-dsh plugin --profile web remove dsh-pet-remielle                            # 0.2.0 之后
-
-# 重新安装最新版（npm 或 GitHub 均可）
-dsh plugin --profile web add @remielle-dan/dsh-pet-remielle
-# 或： dsh plugin --profile web add github:little3tar/dsh-pet-remielle
+dsh plugin --profile web add @remielle-dan/dsh-pet-remielle@0.4.13
 ```
 
-> 在「插件 → 蕾米埃尔桌宠 → 关于」中，低于 0.3.0 的版本点击「一键更新」也会给出同样的卸载/重装指引，不会直接覆盖升级。
+自动迁移适用于支持插件管理、配置编辑和热重载的 DSH 本机 npm 安装。迁移会准备上游 `0.4.9`，已安装的更高正式版会保留。切换前，桌宠设置会备份到当前配置目录的 `remielle-backup-*/settings.json`。备份仅供本机恢复，请勿上传。
+
+**手动迁移与恢复**　旧宿主、链接安装或已有不同上游设置时，请先记录个人版设置，备份当前配置目录的 `cordis.patch.yml`。安装上游时先不启用，停用个人版后再启用上游。两个包共用插件 ID，但 DSH 可能按包名分开保存设置。请对照备份在设置页补齐差异。需要回退时，先停用上游，再启用个人版并重启 DSH。
 
 ---
 

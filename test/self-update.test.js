@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { test } from 'node:test'
 import {
   PKG, checkHandler, getUpdateProgress, infoHandler, progressHandler, run, setSelfUpdateHooks,
-  updateHandler, verifyInstallIntegrity,
+  updateHandler, migrateHandler, verifyInstallIntegrity,
 } from '../src/self-update.js'
 import { invoke } from './helpers/host.mjs'
 
@@ -28,6 +28,8 @@ test('only same-origin local callers can read update details or start an update 
     assert.equal((await invoke(handler, method === 'GET' ? 'POST' : 'GET')).status, 405, handler.name)
   }
   assert.equal((await invoke(updateHandler, 'HEAD')).status, 405)
+  assert.equal((await invoke(migrateHandler, 'POST')).status, 403)
+  assert.equal((await invoke(migrateHandler, 'POST', undefined, { origin: 'http://127.0.0.1:3080' })).status, 403)
   assert.equal(runCommand.mock.callCount(), 0)
   assert.equal((await invoke(infoHandler)).body.pkg, PKG)
 })

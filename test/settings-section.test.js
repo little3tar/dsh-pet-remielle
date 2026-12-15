@@ -209,6 +209,7 @@ test('更新说明安全渲染，超时日志保持纯文本且手动更新打�
   button(await open('关于'), '检查更新').onClick()
   await setImmediate()
   const about = render()
+  assert.equal(typeof button(about, '迁移到上游').onClick, 'function')
   const description = about.find(({ props }) => props.dangerouslySetInnerHTML)
   assert.equal(description.props.dangerouslySetInnerHTML.__html, markdown.renderMarkdown(notes))
   button(about, '一键更新').onClick()
